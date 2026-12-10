@@ -84,8 +84,8 @@ def colapsar_acumulacion(m: pd.DataFrame, delta_actual, delta_deseado) -> pd.Dat
 def colapsar_desplazamientos(m: pd.DataFrame, delta_actual, delta_deseado) -> pd.DataFrame:
     k = delta_deseado / delta_actual
     m = m.copy()
-    m.iloc[:, 3] = m.iloc[:, 3] // k
     c = m.columns.to_list()
+    m[c[3]] = m[c[3]] // k
     r = m.groupby([c[0], c[1], c[2], c[3], c[5]]).agg({c[4]: 'sum'}).reset_index()
     r = r.sort_values(c[3], ascending=True, kind="stable")
     return r[c]

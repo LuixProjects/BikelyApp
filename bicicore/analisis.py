@@ -24,7 +24,8 @@ class Resultados:
     coordenadas: np.ndarray             # [id, lat, lon]
     delta: float
     stress: float
-    coste_andar: float
+    coste_andar: float  # OJO: la versión original leía aquí el 3er valor del resumen (km para coger bici);
+                        # solo se usa para nombrar ficheros igual que antes.
     custom: Optional[pd.DataFrame] = None
     capacidades: Optional[np.ndarray] = None
     nombre: str = ""

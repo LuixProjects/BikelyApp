@@ -43,7 +43,7 @@ def rellenar_con_0(matriz: np.ndarray, delta):
 def rellenar_filas_matriz(matriz: pd.DataFrame, deltas_max):
     """Añade filas a cero para que existan todas las unidades temporales 0..deltas_max."""
     nueva = matriz.set_index(matriz.columns[0])
-    nueva = nueva.reindex(range(deltas_max + 1), fill_value=0)
+    nueva = nueva.reindex(range(deltas_max + 1), fill_value=0).copy()
     return nueva.reset_index()
 
 
