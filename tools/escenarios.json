@@ -1,0 +1,10 @@
+[
+  {"id": "marzo_reales", "entrada": "Marzo_Reales", "stress": "0", "tipo_stress": 3, "coste_andar": 1, "delta": 15},
+  {"id": "marzo_euclideo", "entrada": "Marzo_Euclideo", "stress": "0", "tipo_stress": 3, "coste_andar": 1, "delta": 15},
+  {"id": "enero", "entrada": "Enero", "stress": "0", "tipo_stress": 3, "coste_andar": 1, "delta": 15},
+  {"id": "marzo_reales_coste2_dias", "entrada": "Marzo_Reales", "stress": "0", "tipo_stress": 3, "coste_andar": 2, "delta": 15, "dias": "1;2;3"},
+  {"id": "capacidad21_reales", "entrada": "MarzoCapacidad21_Reales", "stress": "0", "tipo_stress": 3, "coste_andar": 1, "delta": 15},
+  {"id": "stress_todo", "entrada": "Marzo_Reales", "stress": "0.4", "tipo_stress": 3, "coste_andar": 1, "delta": 15, "semilla": 42},
+  {"id": "stress_peticiones", "entrada": "Marzo_Reales", "stress": "0.4", "tipo_stress": 2, "coste_andar": 1, "delta": 15, "semilla": 1},
+  {"id": "stress_estaciones", "entrada": "Marzo_Euclideo", "stress": "0.2+0;5;10", "tipo_stress": 1, "coste_andar": 1, "delta": 15, "semilla": 7}
+]

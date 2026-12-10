@@ -1,0 +1,22 @@
+# Datos privados: nunca se suben al repositorio
+referencias/
+datos/
+Datos/
+Resultados_Analisis/
+Resultados_Simulador/
+*.csv
+!tests/fixtures/**/*.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Web
+web/node_modules/
+web/dist/
+web/public/wheels/

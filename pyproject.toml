@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bicicore"
+version = "0.1.0"
+description = "Núcleo de simulación y análisis de sistemas de bicicletas compartidas (TFG BiciApp), sin interfaz gráfica."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23", "pandas>=1.5", "scipy>=1.9", "shapely>=2.0"]
+
+[project.optional-dependencies]
+servidor = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9", "requests>=2.31"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+biciapp = "bicicore.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["bicicore*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
