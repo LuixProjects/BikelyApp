@@ -1,0 +1,23 @@
+{
+  "name": "biciapp-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "empaquetar-python": "node scripts/empaquetar-python.mjs",
+    "dev": "npm run empaquetar-python && vite",
+    "build": "npm run empaquetar-python && tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "maplibre-gl": "^6.22.0",
+    "plotly.js-dist-min": "^4.3.1",
+    "pyodide": "^314.0.8"
+  },
+  "devDependencies": {
+    "@types/plotly.js-dist-min": "^2.3.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

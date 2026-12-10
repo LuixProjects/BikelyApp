@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BiciApp</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚲</text></svg>" />
+</head>
+<body>
+  <header class="barra">
+    <span class="logo">🚲 <b data-t="titulo"></b></span>
+    <nav class="pestanas">
+      <button data-vista="analizar" class="activa" data-t="analizar"></button>
+      <button data-vista="simular" data-t="simular"></button>
+      <button data-vista="generar" data-t="generar"></button>
+      <button data-vista="herramientas" data-t="herramientas"></button>
+    </nav>
+    <span class="espacio"></span>
+    <span id="estado-py" class="estado-py"></span>
+    <select id="idioma" aria-label="Idioma / Language"><option value="es">Español</option><option value="en">English</option></select>
+    <button id="btn-ajustes" class="icono" data-t-title="ajustes">⚙</button>
+  </header>
+
+  <main>
+    <!-- ANALIZAR -->
+    <section id="vista-analizar" class="vista activa">
+      <aside class="panel">
+        <details open>
+          <summary><span class="num">1</span><span data-t="s_carpeta"></span></summary>
+          <p class="ayuda" data-t="ayuda_carpeta"></p>
+          <div class="fila">
+            <label class="boton"><span data-t="abrir_carpeta"></span><input id="in-carpeta" type="file" webkitdirectory multiple hidden /></label>
+            <label class="boton secundario"><span data-t="abrir_zip"></span><input id="in-zip" type="file" accept=".zip" hidden /></label>
+          </div>
+          <div id="info-resultados" class="info"></div>
+        </details>
+        <details open class="requiere-datos">
+          <summary><span class="num">2</span><span data-t="s_matriz"></span></summary>
+          <div id="lista-matrices" class="lista-matrices"></div>
+          <div class="campo">
+            <span data-t="combinar"></span>
+            <label><input type="radio" name="combinar" value="sumar" checked /> <span data-t="sumar"></span></label>
+            <label><input type="radio" name="combinar" value="restar" /> <span data-t="restar"></span></label>
+          </div>
+          <label class="boton secundario pequeno"><span data-t="cargar_custom"></span><input id="in-custom" type="file" accept=".csv" hidden /></label>
+        </details>
+        <details open class="requiere-datos">
+          <summary><span class="num">3</span><span data-t="s_agrupar"></span></summary>
+          <label class="campo"><span data-t="delta_nuevo"></span>
+            <input id="delta-nuevo" type="number" min="1" step="1" list="deltas-comunes" />
+            <datalist id="deltas-comunes"><option value="15"></option><option value="30"></option><option value="60"></option><option value="120"></option><option value="1440"></option></datalist>
+          </label>
+          <div class="campo">
+            <label><input type="radio" name="agregado" value="media" checked /> <span data-t="media"></span></label>
+            <label><input type="radio" name="agregado" value="acumulado" /> <span data-t="acumulado"></span></label>
+          </div>
+        </details>
+        <details open class="requiere-datos">
+          <summary><span class="num">4</span><span data-t="s_estaciones"></span></summary>
+          <label class="campo"><span data-t="lista_estaciones"></span>
+            <div class="fila"><input id="estaciones" type="text" inputmode="numeric" /><button id="limpiar-estaciones" class="secundario pequeno" data-t="limpiar"></button></div>
+          </label>
+          <label class="check"><input id="solo-seleccion" type="checkbox" /> <span data-t="solo_seleccion"></span></label>
+          <p class="ayuda" data-t="ayuda_estaciones"></p>
+        </details>
+        <details class="requiere-datos">
+          <summary><span class="num">5</span><span data-t="s_dias"></span></summary>
+          <label class="campo"><span data-t="lista_dias"></span><input id="dias" type="text" /></label>
+          <label class="campo"><span data-t="dias_por_estacion"></span><input id="dias-por-estacion" type="text" /></label>
+        </details>
+        <details open class="requiere-datos">
+          <summary><span class="num">6</span><span data-t="s_vista"></span></summary>
+          <label class="campo"><span data-t="tipo_mapa"></span>
+            <select id="tipo-mapa">
+              <option value="densidad" data-t="m_densidad"></option>
+              <option value="voronoi" data-t="m_voronoi"></option>
+              <option value="circulos" data-t="m_circulos"></option>
+              <option value="desplazamientos" data-t="m_desplazamientos"></option>
+              <option value="ninguno" data-t="m_ninguno"></option>
+            </select>
+          </label>
+          <div id="opciones-desp" class="sub" hidden>
+            <label class="campo"><span data-t="accion"></span>
+              <select id="desp-accion"><option value="1" data-t="dejar"></option><option value="-1" data-t="coger"></option></select></label>
+            <label class="campo"><span data-t="tipo_desp"></span>
+              <select id="desp-real"><option value="false" data-t="ficticios"></option><option value="true" data-t="reales"></option></select></label>
+            <label class="check"><input id="desp-rutas" type="checkbox" /> <span data-t="rutas_reales"></span></label>
+          </div>
+          <label class="check"><input id="segundo-mapa" type="checkbox" /> <span data-t="segundo_mapa"></span></label>
+          <label class="campo" id="campo-tipo-mapa2" hidden><span data-t="tipo_mapa"></span>
+            <select id="tipo-mapa2">
+              <option value="voronoi" data-t="m_voronoi"></option>
+              <option value="densidad" data-t="m_densidad"></option>
+              <option value="circulos" data-t="m_circulos"></option>
+              <option value="desplazamientos" data-t="m_desplazamientos"></option>
+            </select>
+          </label>
+          <label class="campo"><span data-t="tipo_grafica"></span>
+            <select id="tipo-grafica">
+              <option value="serie" data-t="g_serie"></option>
+              <option value="media" data-t="g_media"></option>
+              <option value="acumulada" data-t="g_acumulada"></option>
+              <option value="todas" data-t="g_todas"></option>
+              <option value="comparar_estaciones" data-t="g_comparar"></option>
+              <option value="comparar_matrices" data-t="g_matrices"></option>
+              <option value="ninguna" data-t="g_ninguna"></option>
+            </select>
+          </label>
+          <div id="opciones-grafica" class="sub">
+            <label class="check" data-g="todas"><input id="g-frecuencia" type="checkbox" checked /> <span data-t="histograma"></span></label>
+            <label class="check" data-g="todas comparar_estaciones comparar_matrices"><input id="g-media" type="checkbox" checked /> <span data-t="valores_media"></span></label>
+            <label class="campo" data-g="comparar_matrices"><span data-t="delta_custom"></span><input id="g-delta-custom" type="number" value="60" /></label>
+            <label class="campo" data-g="comparar_matrices"><span data-t="estaciones_custom"></span><input id="g-estaciones-custom" type="text" /></label>
+          </div>
+        </details>
+        <details class="requiere-datos">
+          <summary><span class="num">7</span><span data-t="s_filtros"></span></summary>
+          <select id="tipo-filtro">
+            <option value="estaciones_valor" data-t="f_estaciones_valor"></option>
+            <option value="estaciones_valor_dias" data-t="f_estaciones_dias"></option>
+            <option value="horas_valor" data-t="f_horas"></option>
+            <option value="porcentaje_tiempo" data-t="f_porcentaje"></option>
+          </select>
+          <div class="campo"><span data-t="condicion"></span>
+            <div class="fila"><select id="f-op"><option>&gt;=</option><option>&lt;=</option><option>&gt;</option><option>&lt;</option><option>==</option></select><input id="f-valor" type="number" value="80" step="any" /></div>
+          </div>
+          <label class="campo" data-f="estaciones_valor estaciones_valor_dias"><span data-t="veces"></span><input id="f-veces" type="number" value="10" min="0" /></label>
+          <label class="campo" data-f="estaciones_valor"><span data-t="dia"></span><input id="f-dia" type="number" value="0" min="0" /></label>
+          <label class="campo" data-f="estaciones_valor_dias"><span data-t="lista_dias"></span><input id="f-dias" type="text" /></label>
+          <label class="campo" data-f="estaciones_valor_dias"><span data-t="dias_perdon"></span><input id="f-perdon" type="number" value="0" min="0" /></label>
+          <label class="campo" data-f="horas_valor"><span data-t="porcentaje"></span><input id="f-porcentaje" type="number" value="10" min="0" max="100" /></label>
+          <p class="ayuda" data-f="porcentaje_tiempo" data-t="lista_estaciones"></p>
+          <button id="btn-filtrar" data-t="filtrar"></button>
+          <div id="resultado-filtro" class="info"></div>
+        </details>
+        <details class="requiere-datos">
+          <summary><span class="num">8</span><span data-t="s_exportar"></span></summary>
+          <label class="campo"><span data-t="paleta_pos"></span>
+            <select id="paleta-pos"><option value="magma">Magma</option><option value="verdes" data-t="verdes"></option><option value="circulo" data-t="circulo"></option></select></label>
+          <label class="campo"><span data-t="paleta_neg"></span>
+            <select id="paleta-neg"><option value="verdes" data-t="verdes"></option><option value="magma">Magma</option><option value="circulo" data-t="circulo"></option></select></label>
+          <div class="botonera">
+            <button class="secundario" id="exp-csv" data-t="csv_matriz"></button>
+            <button class="secundario" id="exp-png-mapa" data-t="png_mapa"></button>
+            <button class="secundario" id="exp-html-mapa" data-t="html_mapa"></button>
+            <button class="secundario" id="exp-png-grafica" data-t="png_grafica"></button>
+            <button class="secundario" id="exp-html-grafica" data-t="html_grafica"></button>
+          </div>
+          <div class="campo"><span data-t="video"></span>
+            <div class="fila"><input id="video-desde" type="number" min="0" value="0" data-t-title="desde" /><input id="video-hasta" type="number" min="0" data-t-title="hasta" /></div>
+            <div class="botonera"><button class="secundario" id="exp-webm" data-t="grabar_webm"></button><button class="secundario" id="exp-video-html" data-t="video_html"></button></div>
+          </div>
+          <button id="exp-zip" data-t="zip_analisis"></button>
+        </details>
+      </aside>
+
+      <div class="centro">
+        <div class="mapas">
+          <div class="contenedor-mapa"><div id="mapa1" class="mapa"></div><div id="leyenda1" class="leyenda"></div></div>
+          <div class="contenedor-mapa" id="contenedor-mapa2" hidden><div id="mapa2" class="mapa"></div><div id="leyenda2" class="leyenda"></div></div>
+          <div id="vacio" class="vacio"><p data-t="sin_resultados"></p></div>
+        </div>
+        <div class="linea-tiempo requiere-datos">
+          <button id="play" class="icono" data-t-title="reproducir">▶</button>
+          <input id="tiempo" type="range" min="0" max="0" value="0" />
+          <span id="etiqueta-tiempo" class="etiqueta-tiempo"></span>
+          <label class="velocidad"><span data-t="velocidad"></span>
+            <select id="velocidad"><option value="1000">1×</option><option value="400" selected>2×</option><option value="150">5×</option><option value="0">max</option></select></label>
+        </div>
+        <div id="zona-grafica" class="zona-grafica requiere-datos"><div id="grafica" class="grafica"></div><p id="aviso-grafica" class="aviso" hidden></p></div>
+      </div>
+    </section>
+
+    <!-- SIMULAR -->
+    <section id="vista-simular" class="vista formulario">
+      <div class="tarjeta">
+        <h2 data-t="sim_titulo"></h2>
+        <p class="ayuda" data-t="sim_ayuda"></p>
+        <div class="campo"><span data-t="datos_entrada"></span>
+          <div class="fila">
+            <label class="boton"><span data-t="abrir_carpeta"></span><input id="sim-carpeta" type="file" webkitdirectory multiple hidden /></label>
+            <label class="boton secundario"><span data-t="abrir_zip"></span><input id="sim-zip" type="file" accept=".zip" hidden /></label>
+          </div>
+          <div id="sim-info" class="info"></div>
+        </div>
+        <div class="rejilla">
+          <label class="campo"><span data-t="delta"></span><input id="sim-delta" type="number" value="15" min="1" /></label>
+          <label class="campo"><span data-t="coste_andar"></span><input id="sim-coste" type="number" value="1" step="any" min="0" /></label>
+          <label class="campo"><span data-t="stress"></span><input id="sim-stress" type="number" value="0" step="0.05" min="0" max="1" /></label>
+          <label class="campo"><span data-t="tipo_stress"></span>
+            <select id="sim-tipo-stress"><option value="3" data-t="ts3"></option><option value="1" data-t="ts1"></option><option value="2" data-t="ts2"></option></select></label>
+          <label class="campo"><span data-t="estaciones_stress"></span><input id="sim-est-stress" type="text" /></label>
+          <label class="campo"><span data-t="dias_sim"></span><input id="sim-dias" type="text" /></label>
+          <label class="campo"><span data-t="semilla"></span><input id="sim-semilla" type="number" /></label>
+        </div>
+        <button id="sim-ejecutar" data-t="ejecutar" disabled></button>
+        <progress id="sim-progreso" max="1" value="0" hidden></progress>
+        <div id="sim-resultado" class="info"></div>
+      </div>
+    </section>
+
+    <!-- GENERAR -->
+    <section id="vista-generar" class="vista formulario">
+      <div class="tarjeta">
+        <h2 data-t="generar"></h2>
+        <p class="ayuda" data-t="gen_ayuda"></p>
+        <label class="campo"><span data-t="fichero_deltas"></span><input id="gen-fichero" type="file" accept=".csv" /></label>
+        <div class="rejilla">
+          <label class="campo"><span data-t="delta"></span><input id="gen-delta" type="number" value="15" min="1" /></label>
+          <label class="campo"><span data-t="dias_generar"></span><input id="gen-dias" type="number" value="1" min="1" /></label>
+          <label class="campo"><span data-t="metodo"></span>
+            <select id="gen-metodo"><option value="ruleta" data-t="ruleta"></option><option value="horas" data-t="por_horas"></option></select></label>
+          <label class="campo"><span data-t="semilla"></span><input id="gen-semilla" type="number" /></label>
+        </div>
+        <button id="gen-ejecutar" data-t="generar_btn"></button>
+        <div id="gen-resultado" class="info"></div>
+      </div>
+    </section>
+
+    <!-- HERRAMIENTAS -->
+    <section id="vista-herramientas" class="vista formulario">
+      <div class="tarjeta">
+        <h2 data-t="restar_titulo"></h2>
+        <p class="ayuda" data-t="restar_ayuda"></p>
+        <div class="rejilla">
+          <label class="campo"><span data-t="resultados_a"></span><input id="res-a" type="file" webkitdirectory multiple /></label>
+          <label class="campo"><span data-t="resultados_b"></span><input id="res-b" type="file" webkitdirectory multiple /></label>
+        </div>
+        <button id="restar-ejecutar" data-t="restar_btn"></button>
+        <div id="restar-resultado" class="info"></div>
+      </div>
+      <div class="tarjeta">
+        <h2 data-t="entropia_titulo"></h2>
+        <p class="ayuda" data-t="entropia_ayuda"></p>
+        <button id="entropia-ejecutar" data-t="calcular"></button>
+        <div id="entropia-resultado" class="info"></div>
+      </div>
+      <div class="tarjeta">
+        <h2 data-t="lote_titulo"></h2>
+        <p class="ayuda" data-t="lote_ayuda"></p>
+        <label class="campo"><span data-t="fichero_csv"></span><input id="lote-fichero" type="file" accept=".csv,.txt" /></label>
+        <button id="lote-ejecutar" data-t="ejecutar_lote"></button>
+        <div id="lote-resultado" class="info"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-ajustes">
+    <form method="dialog">
+      <h2 data-t="ajustes"></h2>
+      <label class="campo"><span data-t="clave_ors"></span><input id="clave-ors" type="password" autocomplete="off" /></label>
+      <p class="ayuda" data-t="clave_ayuda"></p>
+      <div class="fila"><button id="guardar-ajustes" value="guardar" data-t="guardar"></button><button value="cerrar" class="secundario" data-t="cerrar"></button></div>
+    </form>
+  </dialog>
+  <div id="ocupado" class="ocupado" hidden><div class="spinner"></div><span id="ocupado-texto"></span></div>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

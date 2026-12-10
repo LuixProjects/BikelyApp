@@ -1,0 +1,72 @@
+import { chromium } from "/opt/node22/lib/node_modules/playwright/index.mjs";
+const URL = process.argv[2] || "http://localhost:4173/";
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errores = [];
+page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errores.push(m.type() + ": " + m.text()); });
+page.on("pageerror", (e) => errores.push("pageerror: " + e.message));
+const t0 = Date.now();
+await page.goto(URL);
+await page.waitForSelector(".estado-py.listo", { timeout: 180000 });
+console.log("python listo", (Date.now() - t0) / 1000);
+await page.setInputFiles("#in-carpeta", "/home/user/work/biciapp-web/referencias/marzo_reales");
+await page.waitForSelector("body.con-datos", { timeout: 120000 });
+await page.waitForSelector("#ocupado", { state: "hidden", timeout: 120000 });
+await page.waitForTimeout(3000);
+await page.screenshot({ path: "/tmp/e2e_1.png" });
+console.log("cargado", (Date.now() - t0) / 1000);
+// estaciones, gráfica serie, instante
+await page.fill("#estaciones", "3;10;25");
+await page.dispatchEvent("#estaciones", "change");
+await page.fill("#tiempo", "40");
+await page.dispatchEvent("#tiempo", "input");
+await page.waitForTimeout(2500);
+await page.screenshot({ path: "/tmp/e2e_2.png" });
+// voronoi + segundo mapa circulos, delta 60
+await page.selectOption("#tipo-mapa", "voronoi");
+await page.fill("#delta-nuevo", "60");
+await page.dispatchEvent("#delta-nuevo", "input");
+await page.check("#segundo-mapa");
+await page.selectOption("#tipo-mapa2", "circulos");
+await page.selectOption("#tipo-grafica", "comparar_estaciones");
+await page.waitForTimeout(1500);
+await page.waitForSelector("#ocupado", { state: "hidden", timeout: 120000 });
+await page.waitForTimeout(3000);
+await page.screenshot({ path: "/tmp/e2e_3.png" });
+// filtro (sobre la ocupación relativa)
+await page.check("#lista-matrices input[value='1']");
+await page.uncheck("#lista-matrices input[value='0']");
+await page.waitForTimeout(1000);
+await page.waitForSelector("#ocupado", { state: "hidden", timeout: 120000 });
+await page.click("details:has(#tipo-filtro) summary");
+await page.selectOption("#tipo-filtro", "horas_valor");
+await page.fill("#f-valor", "90");
+await page.click("#btn-filtrar");
+await page.waitForSelector("#resultado-filtro .chips", { timeout: 60000 });
+console.log("filtro:", (await page.textContent("#resultado-filtro")).slice(0, 120));
+await page.selectOption("#tipo-filtro", "estaciones_valor");
+await page.fill("#f-valor", "80");
+await page.click("#btn-filtrar");
+await page.waitForTimeout(1500);
+console.log("filtro2:", (await page.textContent("#resultado-filtro")).slice(0, 120));
+// desplazamientos
+await page.uncheck("#segundo-mapa");
+await page.selectOption("#tipo-mapa", "desplazamientos");
+await page.fill("#delta-nuevo", "");
+await page.dispatchEvent("#delta-nuevo", "input");
+await page.waitForTimeout(1500);
+await page.waitForSelector("#ocupado", { state: "hidden" });
+await page.fill("#tiempo", "2054");
+await page.dispatchEvent("#tiempo", "input");
+await page.waitForTimeout(2500);
+await page.screenshot({ path: "/tmp/e2e_4.png" });
+// exportar ZIP
+await page.click("details:has(#exp-zip) summary");
+const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.click("#exp-zip")]);
+console.log("descarga:", dl.suggestedFilename());
+// idioma
+await page.selectOption("#idioma", "en");
+await page.waitForTimeout(500);
+await page.screenshot({ path: "/tmp/e2e_5.png" });
+console.log("errores:", errores.filter(e => !e.includes("TUNNEL") && !e.includes("tile")).slice(0, 20));
+await browser.close();

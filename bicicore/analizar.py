@@ -158,7 +158,9 @@ def analizar(origen, opciones: OpcionesAnalisis, destino=None, res=None):
         p = o.filtro_estaciones_valor_dias.split(";")
         op, valor, n = obtener_operador(p[0])
         if p[2] != "all":
-            dias = list(map(int, p[2].split(";")))
+            # En la versión original los días iban separados por ';' (que choca con el separador de campos y solo
+            # permitía un día); aquí también se aceptan varios días separados por '#' o ','.
+            dias = list(map(int, p[2].replace(",", "#").split("#")))
             perdon = int(p[3])
         else:
             dias = list(range(0, math.trunc(m.shape[0] / ((60 / delta) * 24))))
