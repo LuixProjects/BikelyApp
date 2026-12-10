@@ -12,11 +12,11 @@ Los datos (`Datos/`, `Resultados_*`) **no** se incluyen en el repositorio.
 ## Resultados de referencia
 
 Las pruebas comparan el núcleo nuevo con la salida exacta del código original. Para generarla hace falta el
-entorno original (Python 3.9, pandas 1.5.1, numpy 1.23.4, matplotlib 3.6.2):
+entorno original (Python 3.9, pandas 1.5.1, numpy 1.23.4, matplotlib 3.6.2, sqlalchemy 1.4.43):
 
 ```bash
 uv venv -p 3.9 .venv-legacy
-VIRTUAL_ENV=.venv-legacy uv pip install pandas==1.5.1 numpy==1.23.4 matplotlib==3.6.2
+VIRTUAL_ENV=.venv-legacy uv pip install pandas==1.5.1 numpy==1.23.4 matplotlib==3.6.2 sqlalchemy==1.4.43
 .venv-legacy/bin/python tools/generar_referencias.py --datos ../BiciApp/Datos
 ```
 

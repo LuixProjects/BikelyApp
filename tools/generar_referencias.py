@@ -3,7 +3,7 @@
 Uso: python tools/generar_referencias.py [--datos RUTA_DATOS] [--salida referencias] [--python PY_LEGACY]
 
 Debe ejecutarse con un intérprete que tenga las versiones originales
-(Python 3.9, pandas 1.5.1, numpy 1.23.4, matplotlib 3.6.2), para que la referencia
+(Python 3.9, pandas 1.5.1, numpy 1.23.4, matplotlib 3.6.2, sqlalchemy 1.4.43), para que la referencia
 sea exactamente lo que produce la versión actual del TFG.
 """
 import argparse, json, os, subprocess, sys
@@ -37,6 +37,14 @@ def main():
     with ThreadPoolExecutor(4) as ex:
         for id_, rc, cola in ex.map(correr, escenarios):
             print(("OK " if rc == 0 else "ERROR ") + id_, *cola, sep="\n   ")
+
+    if not a.solo:
+        # Referencias de análisis: agregación, filtros, estadísticas, generador, resta y entropía
+        r = subprocess.run([a.python, str(RAIZ / "tools" / "legacy_analisis.py"), str(RAIZ / "legacy"),
+                            str(Path(a.salida) / "marzo_reales"), str(Path(a.salida) / "capacidad21_reales"),
+                            str(Path(a.datos) / "Marzo_Reales"), str(Path(a.salida) / "analisis")],
+                           capture_output=True, text=True)
+        print(("OK " if r.returncode == 0 else "ERROR ") + "analisis", (r.stdout + r.stderr).strip()[-300:])
 
 if __name__ == "__main__":
     main()
