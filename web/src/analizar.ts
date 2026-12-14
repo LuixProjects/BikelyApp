@@ -206,7 +206,8 @@ async function datosMapa(tipo: TipoMapa) {
   if (tipo === "ninguno" || !S.prep) return null;
   let datos = await llamarJson("mapa", [tipo, instanteActual(), JSON.stringify(opcionesMapa())]);
   if (tipo === "desplazamientos" && marcado("desp-rutas") && datos.features.length) {
-    const clave = localStorage.getItem("claveORS");
+    // En desarrollo (npm run dev) se puede usar web/.env.local (VITE_ORS_KEY); en producción nunca se incrusta una clave.
+    const clave = localStorage.getItem("claveORS") || (import.meta.env.DEV ? import.meta.env.VITE_ORS_KEY : "") || "";
     if (!clave) aviso(t("necesita_clave"), true);
     else datos = await rutasReales(datos, clave).catch((e) => { aviso(String(e), true); return datos; });
   }

@@ -21,3 +21,6 @@ web/node_modules/
 web/dist/
 web/public/wheels/
 web/public/bicicore.zip
+.env
+.env.local
+web/.env.local
