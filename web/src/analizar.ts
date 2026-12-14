@@ -59,10 +59,16 @@ export function iniciarAnalizar() {
   });
 
   const vista = $("vista-analizar");
-  $("btn-sidebar").addEventListener("click", () => {
-    vista.classList.toggle("sin-panel");
-    setTimeout(() => { mapa1.redimensionar(); mapa2?.redimensionar(); }, 250);
-  });
+  const plegarPanel = (plegado: boolean) => {
+    vista.classList.toggle("sin-panel", plegado);
+    $("pestana-panel").textContent = plegado ? "›" : "‹";
+    localStorage.setItem("panelPlegado", plegado ? "1" : "0");
+    setTimeout(() => { mapa1.redimensionar(); mapa2?.redimensionar(); redimensionarGrafica($("grafica")); }, 250);
+  };
+  const alternarPanel = () => plegarPanel(!vista.classList.contains("sin-panel"));
+  $("btn-sidebar").addEventListener("click", alternarPanel);
+  $("pestana-panel").addEventListener("click", alternarPanel);
+  if (localStorage.getItem("panelPlegado") === "1") plegarPanel(true);
   $("btn-ampliar").addEventListener("click", () => {
     const grande = vista.classList.toggle("mapa-grande");
     $("btn-ampliar").title = t(grande ? "reducir_mapa" : "ampliar_mapa");

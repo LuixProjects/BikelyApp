@@ -138,3 +138,10 @@ dialog h2 { margin-top: 0; }
 .flotante .cuerpo { flex: 1; min-height: 0; position: relative; }
 .flotante.minimizada { resize: none; min-height: 0; height: auto !important; }
 .flotante.minimizada .cuerpo { display: none; }
+
+/* Pestaña pegada al borde del panel: pliega el panel hacia la izquierda y lo vuelve a abrir */
+#vista-analizar { position: relative; }
+.pestana-panel { position: absolute; z-index: 6; top: 50%; left: 340px; transform: translateY(-50%); width: 18px; height: 64px; padding: 0; justify-content: center; border-radius: 0 8px 8px 0; background: #14213d; color: #fff; font-size: 18px; box-shadow: 2px 0 6px #0003; transition: left .2s, background .15s; }
+.pestana-panel:hover { background: var(--acento); }
+#vista-analizar.sin-panel .pestana-panel { left: 0; }
+@media (max-width: 800px) { .pestana-panel { display: none; } }
