@@ -34,7 +34,7 @@ def _simular(args, semilla=None):
     print("\nResumen:", resumen)
 
 
-def _barra(fr):
+def _barra(fr, fase=None):
     n = int(fr * 40)
     sys.stderr.write("\r[" + "#" * n + "." * (40 - n) + f"] {fr * 100:5.1f}%")
     sys.stderr.flush()

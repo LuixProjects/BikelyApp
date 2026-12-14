@@ -44,12 +44,18 @@ def _estacion_cercana_con_capacidad(actual, dejar, capacidad, ocupacion, inicio,
     raise RuntimeError("No hay ninguna estación con bicis o huecos libres para atender la petición.")
 
 
+def _col_float(valor, indice):
+    """Columna (índice de estación + 1) cuyo valor no es un ``int`` de Python en la fila, o None."""
+    return indice + 1 if type(valor) is not int else None
+
+
 def simular(capacidad, iniciales, movimientos, idx, kms, coste_andar=1.0, andar_bici=False, progreso=None):
     """Ejecuta la simulación. Devuelve el diccionario de matrices de salida (claves de constantes.LISTA_MATRICES).
 
     ``idx``/``kms`` son las matrices de estaciones cercanas; si ``andar_bici`` es True, son tuplas
     (andar, bicicleta): andando para coger bici y en bici para dejarla.
-    ``progreso`` es una función opcional que recibe una fracción entre 0 y 1.
+    ``progreso`` es una función opcional ``progreso(fraccion, fase)``: el bucle ocupa de 0 a 0.65 (fase "simular") y la
+    construcción de las matrices de salida de 0.65 a 1 (fase "matrices"); llega a 1.0 solo al terminar de verdad.
     """
     ocupacion = np.zeros(capacidad.shape)
     n = ocupacion.shape[0]
@@ -61,7 +67,7 @@ def simular(capacidad, iniciales, movimientos, idx, kms, coste_andar=1.0, andar_
     paso = max(1, total // 100)
     for k, mov in enumerate(movimientos):
         if progreso is not None and k % paso == 0:
-            progreso(k / total)
+            progreso(0.65 * k / total, "simular")
         hora_actual = mov.time
         tipo = C.PETICION_DEJAR_BICI if mov.amount > 0 else C.PETICION_SOLICITAR_BICI
         dejar = tipo == C.PETICION_DEJAR_BICI
@@ -76,7 +82,7 @@ def simular(capacidad, iniciales, movimientos, idx, kms, coste_andar=1.0, andar_
             for _ in range(1, diferencia):
                 nueva = hora_previa + 1
                 hora_previa = nueva
-                m[C.OCUPACION].add_row_position(int(nueva), [int(nueva)] + ocupacion.tolist())
+                m[C.OCUPACION].add_row_position(int(nueva), [int(nueva)] + ocupacion.tolist(), "todas")
 
         cantidad = abs(mov.amount)
         primera = True
@@ -119,27 +125,33 @@ def simular(capacidad, iniciales, movimientos, idx, kms, coste_andar=1.0, andar_
         if resueltas > 0:
             fila = [0] * n
             fila[mov.index] = resueltas
-            m[claves[0]].add_row([t] + fila)
+            m[claves[0]].add_row([t] + fila, _col_float(resueltas, mov.index))
         if no_resueltas > 0:
             fila = [0] * n
             fila[mov.index] = no_resueltas
-            m[claves[1]].add_row([t] + fila)
+            m[claves[1]].add_row([t] + fila, _col_float(no_resueltas, mov.index))
         if listakms[mov.index] > 0:  # solo la estación de la petición acumula km
-            m[claves[2]].add_row([t] + listakms)
+            m[claves[2]].add_row([t] + listakms, _col_float(listakms[mov.index], mov.index))
         if mov.real:
-            m[C.OCUPACION].add_row_position(t, [t] + ocupacion.tolist())
+            m[C.OCUPACION].add_row_position(t, [t] + ocupacion.tolist(), "todas")
             hora_previa = hora_actual
 
+    hechas = 0
     for k in C.LISTA_MATRICES:
         if k != C.OCUPACION_RELATIVA:
             m[k].create_Dataframe()
+        hechas += 1
+        if progreso is not None:
+            progreso(0.65 + 0.2 * hechas / len(C.LISTA_MATRICES), "matrices")
     m[C.OCUPACION_RELATIVA].lista = np.insert(
         m[C.OCUPACION].matrix.iloc[:, 1:].to_numpy() * (100 / np.array(capacidad)), 0,
         list(range(0, m[C.OCUPACION].matrix.shape[0])), 1)
     m[C.OCUPACION_RELATIVA].create_Dataframe()
-    for k in C.MATRICES_ESTACION:
-        if k not in (C.OCUPACION, C.OCUPACION_RELATIVA):
-            m[k].colapsarEnUTempDelta()
+    por_colapsar = [k for k in C.MATRICES_ESTACION if k not in (C.OCUPACION, C.OCUPACION_RELATIVA)]
+    for i, k in enumerate(por_colapsar):
+        m[k].colapsarEnUTempDelta()
+        if progreso is not None:
+            progreso(0.85 + 0.15 * (i + 1) / len(por_colapsar), "matrices")
     if progreso is not None:
-        progreso(1.0)
+        progreso(1.0, "matrices")
     return m

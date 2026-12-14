@@ -57,18 +57,46 @@ class DataMatrix:
             self.matrix = dataframe
         self.n = n
         self.lista = []
+        self._todas_float = False
+        self._candidatas = set()
 
-    def add_row(self, row):
+    def add_row(self, row, candidata=None):
+        """``candidata``: índice de la única columna de la fila cuyo valor no es un ``int`` de Python (o "todas").
+
+        Sirve para dar a cada columna el mismo tipo que daba pandas al inferirlo de la lista de filas, sin pagar
+        la inferencia de las ~2000 columnas (la mitad del tiempo de la simulación): solo las columnas candidatas
+        pasan por la inferencia de pandas; el resto son enteros.
+        """
+        if candidata is not None:
+            if candidata == "todas":
+                self._todas_float = True
+            else:
+                self._candidatas.add(candidata)
         self.lista.append(row)
 
-    def add_row_position(self, position, row):
+    def add_row_position(self, position, row, candidata=None):
         if len(self.lista) > position:
+            if candidata == "todas":
+                self._todas_float = True
+            elif candidata is not None:
+                self._candidatas.add(candidata)
             self.lista[position] = row
         else:
-            self.add_row(row)
+            self.add_row(row, candidata)
 
     def create_Dataframe(self):
-        self.matrix = pd.DataFrame(self.lista, columns=columnas_estaciones(self.n))
+        columnas = columnas_estaciones(self.n)
+        if isinstance(self.lista, np.ndarray) or len(self.lista) == 0 or self._todas_float:
+            self.matrix = pd.DataFrame(self.lista, columns=columnas)
+            return
+        a = np.array(self.lista, dtype=np.float64)
+        datos = {}
+        for j, c in enumerate(columnas):
+            if j in self._candidatas:
+                datos[c] = pd.Series([r[j] for r in self.lista]).to_numpy()
+            else:
+                datos[c] = a[:, j].astype(np.int64)
+        self.matrix = pd.DataFrame(datos, columns=columnas)
 
     def colapsarEnUTempDelta(self):
         self.matrix = sumar_por_instante(self.matrix)

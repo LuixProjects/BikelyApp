@@ -192,12 +192,23 @@ def matriz_csv():
 
 
 def simular(ficheros, parametros_json, progreso=None):
-    """Simula; deja los resultados cargados para analizarlos y devuelve el ZIP (bytes) y el resumen."""
+    """Simula; deja los resultados cargados para analizarlos y devuelve el ZIP (bytes) y el resumen.
+
+    ``progreso(fraccion, fase)`` cubre todo el proceso (leer, simular, matrices, escribir, empaquetar, cargar) y
+    solo llega a 1.0 cuando ya está todo listo.
+    """
+    avisar = progreso or (lambda f, fase=None: None)
     p = ParametrosSimulacion.desde_dict(json.loads(parametros_json))
-    _, resumen, salida = ejecutar_simulacion(_ficheros(ficheros), p, None, progreso=progreso)
+    _, resumen, salida = ejecutar_simulacion(_ficheros(ficheros), p, None, progreso=avisar)
+    avisar(0.83, "zip")
+    zip_bytes = salida.zip()
+    avisar(0.87, "cargar")
     f = dict(salida.ficheros)
     _estado.update(res=analisis.cargar_resultados(f), bytes=f, matriz=None, voronoi=None, desp=None)
-    return salida.zip(), _json({"resumen": resumen, "info": _info(), "ficheros": sorted(salida.ficheros)})
+    avisar(0.98, "cargar")
+    info = _json({"resumen": resumen, "info": _info(), "ficheros": sorted(salida.ficheros)})
+    avisar(1.0, "fin")
+    return zip_bytes, info
 
 
 def generar_deltas(ficheros, parametros_json):

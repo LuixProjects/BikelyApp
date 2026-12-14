@@ -85,6 +85,8 @@ def ejecutar_simulacion(origen, parametros: ParametrosSimulacion, destino=None, 
     Devuelve (matrices, resumen, salida).
     """
     p = parametros
+    avisar = progreso or (lambda f, fase=None: None)   # progreso(fraccion 0..1, fase) sobre TODO el proceso
+    avisar(0.0, "leer")
     entrada = leer_entrada(origen)
     salida = Salida(destino)
     nf = lambda nombre, ext: nombre_fichero(nombre, ext, p.delta, float(p.stress), float(p.coste_andar))
@@ -102,15 +104,20 @@ def ejecutar_simulacion(origen, parametros: ParametrosSimulacion, destino=None, 
         tendencia, texto = ida_y_vuelta_csv(aplicar_stress(tendencia, p.stress, p.tipo_stress, estaciones, rng))
         salida.escribir(nf("Tendencias_stress", "csv"), texto)
 
+    avisar(0.03, "leer")
     iniciales, movimientos = preparar_movimientos(deltas, tendencia, p.delta)
+    avisar(0.05, "simular")
     capacidad = entrada.capacidades.to_numpy().transpose()[0]
     m = simular(capacidad, iniciales, movimientos, entrada.idx, entrada.kms, coste_andar=float(p.coste_andar),
-                andar_bici=entrada.andar_bici, progreso=progreso)
+                andar_bici=entrada.andar_bici,
+                progreso=lambda f, fase="simular": avisar(0.05 + 0.5 * f, fase))
     resumen = resumen_ejecucion(m, p.delta, float(p.stress))
-    for k in C.LISTA_MATRICES:
+    for i, k in enumerate(C.LISTA_MATRICES):
+        avisar(0.55 + 0.27 * i / len(C.LISTA_MATRICES), "escribir")
         salida.csv(nf(k + "_Resultado", "csv"), m[k].matrix)
     salida.escribir(nf("ResumenEjecucion", "txt"), resumen)
     import pandas as pd
     salida.csv("coordenadas.csv", pd.DataFrame(entrada.coordenadas))
     salida.csv("capacidades.csv", entrada.capacidades)
+    avisar(0.82, "escribir")
     return m, resumen, salida

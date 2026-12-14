@@ -42,7 +42,7 @@ self.onmessage = async (e: MessageEvent<Peticion>) => {
     listo ??= iniciar();
     const { web } = await listo;
     if (fn === "__iniciar") return aviso("respuesta", { id, ok: true, valor: null });
-    const progreso = (f: number) => aviso("progreso", { id, valor: f });
+    const progreso = (f: number, fase?: string) => aviso("progreso", { id, valor: f, fase });
     const a = fn === "simular" ? [...args, progreso] : args;
     const valor = aJs(web[fn](...a));
     const transferibles = Array.isArray(valor) ? valor.filter((v) => v instanceof Uint8Array).map((v) => v.buffer) : [];

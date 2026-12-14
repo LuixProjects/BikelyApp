@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ channel: "chrome" });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+await p.goto("http://localhost:8123/");
+await p.waitForSelector(".estado-py.listo"); await p.waitForSelector("#ocupado", { state: "hidden" });
+await p.setInputFiles("#sim-carpeta", "/home/user/work/legacy/Datos/Marzo_Reales");
+await p.fill("#sim-coste", "2"); await p.fill("#sim-dias", "1;2;3");
+await p.click("#sim-ejecutar");
+await p.waitForSelector("#dlg-simulado[open]", { timeout: 300000 });
+const [d] = await Promise.all([p.waitForEvent("download"), p.click("#dlg-simulado button[value=zip]")]);
+await d.saveAs("/tmp/e2e_out/ui.zip"); console.log("zip", d.suggestedFilename());
+await b.close();

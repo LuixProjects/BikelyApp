@@ -2,7 +2,7 @@
 import { cargarResultados, hayResultados, pintarFicheros } from "./analizar";
 import { getIdioma, t } from "./i18n";
 import { llamar } from "./py";
-import { $, aviso, descargar, formato, leerFicheros, listaEnteros, marcaTiempo, nombreCarpeta, ocupado, ponerProgreso, type Ficheros } from "./util";
+import { $, aviso, descargar, formato, leerFicheros, listaEnteros, marcaTiempo, nombreCarpeta, ocupado, ponerProgreso, textoCarga, type Ficheros } from "./util";
 
 const val = (id: string) => ($(id) as HTMLInputElement).value;
 
@@ -40,7 +40,7 @@ export function iniciarOtras(irAAnalizar: () => void) {
     if (val("sim-semilla") !== "") p.semilla = +val("sim-semilla");
     const boton = $("sim-ejecutar") as HTMLButtonElement;
     boton.disabled = true;
-    const r = await ocupado(llamar<[Uint8Array, string]>("simular", [entrada, JSON.stringify(p)], ponerProgreso), t("simulando"), 20000);
+    const r = await ocupado(llamar<[Uint8Array, string]>("simular", [entrada, JSON.stringify(p)], (f, fase) => { ponerProgreso(f); if (fase) textoCarga(t("fase_" + fase)); }), t("simulando"), 20000);
     boton.disabled = false;
     if (!r) return;
     const [zip, txt] = r;
