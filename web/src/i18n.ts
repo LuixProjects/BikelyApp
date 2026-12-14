@@ -14,14 +14,18 @@ const T: Record<string, [string, string]> = {
   py_bicicore: ["Cargando bicicore…", "Loading bicicore…"],
   py_listo: ["Python listo", "Python ready"],
   py_error: ["Error al cargar Python", "Error loading Python"],
+  es_entrada: [
+    "Esa carpeta son datos de entrada, no resultados. La he cargado en Simular: pulsa «Ejecutar simulación» y después «Analizar estos resultados».",
+    "That folder holds input data, not results. I loaded it in Simulate: press “Run simulation” and then “Analyze these results”.",
+  ],
   trabajando: ["Calculando…", "Working…"],
   // Panel Analizar
   s_carpeta: ["Carpeta de resultados", "Results folder"],
   abrir_carpeta: ["Abrir carpeta", "Open folder"],
   abrir_zip: ["Abrir ZIP", "Open ZIP"],
   ayuda_carpeta: [
-    "Elige una carpeta de resultados de la simulación (o su ZIP). Los datos se procesan en tu navegador y no se envían a ningún servidor.",
-    "Choose a simulation results folder (or its ZIP). Data is processed in your browser and never sent to any server.",
+    "Aquí se abren RESULTADOS ya simulados (carpeta con ficheros «Resumen…»), no los datos de entrada: esos se cargan en Simular. Elige la carpeta (o su ZIP). Los datos se procesan en tu navegador y no se envían a ningún servidor.",
+    "Open already-simulated RESULTS here (a folder with “Resumen…” files), not input data: load that in Simulate. Choose the folder (or its ZIP). Data is processed in your browser and never sent to any server.",
   ],
   sin_resultados: ["Abre una carpeta de resultados para empezar.", "Open a results folder to start."],
   estaciones: ["Estaciones", "Stations"],

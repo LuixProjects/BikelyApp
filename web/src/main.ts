@@ -5,8 +5,9 @@ import { getIdioma, setIdioma, t, traducir, type Idioma } from "./i18n";
 import { iniciarOtras } from "./otras";
 import { estadoPython, iniciarPython } from "./py";
 import { $ } from "./util";
+import { registrarCambioDeVista } from "./vistas";
 
-function mostrarVista(nombre: string) {
+export function mostrarVista(nombre: string) {
   document.querySelectorAll<HTMLButtonElement>(".pestanas button").forEach((b) => b.classList.toggle("activa", b.dataset.vista === nombre));
   document.querySelectorAll<HTMLElement>(".vista").forEach((v) => v.classList.toggle("activa", v.id === "vista-" + nombre));
   history.replaceState(null, "", "#" + nombre);
@@ -22,6 +23,7 @@ function pintarEstadoPython(fase: string) {
   if (err) el.title = fase.slice(6);
 }
 
+registrarCambioDeVista(mostrarVista);
 document.querySelectorAll<HTMLButtonElement>(".pestanas button").forEach((b) => b.addEventListener("click", () => mostrarVista(b.dataset.vista!)));
 const selIdioma = $("idioma") as HTMLSelectElement;
 selIdioma.value = getIdioma();

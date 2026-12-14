@@ -6,18 +6,25 @@ import { $, aviso, descargar, formato, leerFicheros, listaEnteros, marcaTiempo, 
 
 const val = (id: string) => ($(id) as HTMLInputElement).value;
 
+let alDetectarEntrada: (f: Ficheros, nombre: string) => void = () => {};
+/** Pasa unos datos de entrada (elegidos por error en Analizar) a la vista Simular. */
+export const usarComoEntradaDeSimulacion = (f: Ficheros, nombre: string) => alDetectarEntrada(f, nombre);
+
 export function iniciarOtras(irAAnalizar: () => void) {
   // ----- Simular -----
   let entrada: Ficheros | null = null;
   let nombreEntrada = "";
-  const elegir = async (l: FileList | null) => {
-    if (!l?.length) return;
-    entrada = await leerFicheros(l);
-    nombreEntrada = nombreCarpeta(l);
+  const ponerEntrada = (f: Ficheros, nombre: string) => {
+    entrada = f;
+    nombreEntrada = nombre;
     const n = Object.keys(entrada);
     $("sim-info").innerHTML = `<b>${nombreEntrada}</b>: ${n.length} ${t("ficheros")}<div class="chips">${n.map((x) => `<span class="chip">${x}</span>`).join("")}</div>`;
     ($("sim-ejecutar") as HTMLButtonElement).disabled = false;
   };
+  const elegir = async (l: FileList | null) => {
+    if (l?.length) ponerEntrada(await leerFicheros(l), nombreCarpeta(l));
+  };
+  alDetectarEntrada = ponerEntrada;
   $("sim-carpeta").addEventListener("change", (e) => elegir((e.target as HTMLInputElement).files));
   $("sim-zip").addEventListener("change", (e) => elegir((e.target as HTMLInputElement).files));
   $("sim-ejecutar").addEventListener("click", async () => {

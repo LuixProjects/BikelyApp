@@ -1,4 +1,6 @@
 // Vista "Analizar": panel lateral con todas las opciones, mapas en el centro, línea de tiempo y gráficas.
+import { usarComoEntradaDeSimulacion } from "./otras";
+import { irAVista } from "./vistas";
 import { getIdioma, t } from "./i18n";
 import { dibujar, limpiarGrafica, moverMarca, pngGrafica, redimensionarGrafica, type Grafica } from "./graficas";
 import { rutasReales, sincronizar, VistaMapa, type Estacion, type TipoMapa } from "./mapa";
@@ -35,6 +37,14 @@ export function iniciarAnalizar() {
   const abrir = async (lista: FileList | null) => {
     if (!lista?.length) return;
     const fich = await leerFicheros(lista);
+    const nombres = Object.keys(fich);
+    // Una carpeta de datos de ENTRADA (deltas, coordenadas...) no tiene resultados que analizar: hay que simularla.
+    if (!nombres.some((n) => /resumen/i.test(n)) && nombres.some((n) => /deltas|coordenadas/i.test(n))) {
+      usarComoEntradaDeSimulacion(fich, nombreCarpeta(lista));
+      irAVista("simular");
+      aviso(t("es_entrada"), false);
+      return;
+    }
     await cargarResultados(fich, nombreCarpeta(lista));
   };
   $("in-carpeta").addEventListener("change", (e) => abrir((e.target as HTMLInputElement).files));
