@@ -2,7 +2,7 @@
 import { usarComoEntradaDeSimulacion } from "./otras";
 import { irAVista } from "./vistas";
 import { getIdioma, t } from "./i18n";
-import { dibujar, limpiarGrafica, moverMarca, pngGrafica, redimensionarGrafica, type Grafica } from "./graficas";
+import { crearFlotante, dibujar, limpiarGrafica, moverMarca, pngGrafica, redimensionarGrafica, type Grafica } from "./graficas";
 import { rutasReales, sincronizar, VistaMapa, type Estacion, type TipoMapa } from "./mapa";
 import { llamar, llamarJson } from "./py";
 import { $, aviso, debounce, descargar, formato, leerFicheros, listaEnteros, marcaTiempo, nombreCarpeta, ocupado, type Ficheros } from "./util";
@@ -23,6 +23,8 @@ const S = {
   reproduciendo: false,
   grabando: false,
   graficaActual: null as Grafica | null,
+  conf60: false,      // el usuario ya aceptó convertir a 60 con la matriz actual
+  siempre60: false,   // "no volver a preguntar" (esta sesión)
 };
 
 let mapa1: VistaMapa, mapa2: VistaMapa | null = null;
@@ -32,6 +34,7 @@ const radio = (n: string) => (document.querySelector(`input[name=${n}]:checked`)
 
 export function iniciarAnalizar() {
   mapa1 = new VistaMapa($("mapa1"), $("leyenda1"));
+  (window as any).__bici = { get mapa1() { return mapa1; } }; // para las pruebas automáticas
   mapa1.onClickEstacion = alternarEstacion;
 
   const abrir = async (lista: FileList | null) => {
@@ -53,6 +56,31 @@ export function iniciarAnalizar() {
     const f = await leerFicheros((e.target as HTMLInputElement).files);
     const r = await ocupado(llamarJson("cargar_custom", [f]));
     if (r && S.info) { S.info.hay_custom = true; pintarMatrices(); aviso(`${t("custom")}: ${r.columnas} ${t("estaciones").toLowerCase()}, ${r.filas} ${t("filas")}`); }
+  });
+
+  const vista = $("vista-analizar");
+  $("btn-sidebar").addEventListener("click", () => {
+    vista.classList.toggle("sin-panel");
+    setTimeout(() => { mapa1.redimensionar(); mapa2?.redimensionar(); }, 250);
+  });
+  $("btn-ampliar").addEventListener("click", () => {
+    const grande = vista.classList.toggle("mapa-grande");
+    $("btn-ampliar").title = t(grande ? "reducir_mapa" : "ampliar_mapa");
+    $("btn-ampliar").textContent = grande ? "⤡" : "⤢";
+    setTimeout(() => { mapa1.redimensionar(); mapa2?.redimensionar(); }, 50);
+  });
+  $("btn-pantalla").addEventListener("click", () => {
+    const el = document.querySelector<HTMLElement>(".mapas")!;
+    document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.();
+  });
+  document.addEventListener("fullscreenchange", () => setTimeout(() => { mapa1.redimensionar(); mapa2?.redimensionar(); }, 100));
+  $("ir-simular").addEventListener("click", () => irAVista("simular"));
+  $("btn-flotante").addEventListener("click", () => {
+    if (S.graficaActual) crearFlotante(S.graficaActual, S.graficaActual.titulo ?? t("tipo_grafica"));
+  });
+  $("zip-resultados").addEventListener("click", async () => {
+    const z = await ocupado(llamar<Uint8Array>("resultados_zip"));
+    if (z) descargar(z, `${marcaTiempo()}_${S.info?.nombre || "resultados"}.zip`, "application/zip");
   });
 
   const recalcular = debounce(() => preparar(), 300);
@@ -133,12 +161,28 @@ export async function cargarResultados(fich: Ficheros | null, nombre = "", infoP
   S.seleccion.clear(); S.resaltadas.clear();
   document.body.classList.add("con-datos");
   pintarInfo();
+  pintarFicheros();
   pintarMatrices();
   ($("delta-nuevo") as HTMLInputElement).value = "";
   ($("delta-nuevo") as HTMLInputElement).placeholder = `${t("original")}: ${info.delta}`;
   await mapa1.ponerEstaciones(info.estaciones, info.centro);
   await mapa2?.ponerEstaciones(info.estaciones, info.centro);
   await preparar();
+}
+
+export async function pintarFicheros(destino: HTMLElement = $("lista-ficheros")) {
+  const lista = await llamarJson<{ nombre: string; bytes: number }[]>("resultados_ficheros");
+  destino.innerHTML = "";
+  for (const f of lista) {
+    const fila = document.createElement("div");
+    const nombre = document.createElement("span");
+    nombre.textContent = f.nombre; nombre.title = f.nombre;
+    const b = document.createElement("button");
+    b.className = "secundario"; b.textContent = "⤓";
+    b.onclick = async () => descargar(await llamar<Uint8Array>("resultado_fichero", [f.nombre]), f.nombre);
+    fila.append(nombre, b);
+    destino.append(fila);
+  }
 }
 
 function pintarInfo() {
@@ -183,6 +227,7 @@ async function preparar() {
   })]));
   if (!prep) return;
   S.prep = prep;
+  S.conf60 = false;
   const tiempo = $("tiempo") as HTMLInputElement;
   tiempo.max = String(prep.filas - 1);
   S.indice = Math.min(S.indice, prep.filas - 1);
@@ -334,11 +379,28 @@ async function actualizarGrafica() {
     S.graficaActual = null;
     return;
   }
+  let convertir = false;
   if (["media", "acumulada", "comparar_estaciones", "comparar_matrices"].includes(tg) && S.prep.delta !== 60) {
-    avisoEl.textContent = t("necesita_60");
-    avisoEl.hidden = false;
-    S.graficaActual = null;
-    return;
+    const d = S.prep.delta;
+    if (d > 60 || 60 % d !== 0) {
+      avisoEl.textContent = t("aviso_60_no", { d });
+      avisoEl.hidden = false;
+      S.graficaActual = null;
+      limpiarGrafica($("grafica"));
+      return;
+    }
+    if (!S.conf60 && !S.siempre60) {
+      const ok = await preguntar60(d);
+      if (!ok) {
+        avisoEl.textContent = t("necesita_60");
+        avisoEl.hidden = false;
+        S.graficaActual = null;
+        limpiarGrafica($("grafica"));
+        return;
+      }
+    }
+    S.conf60 = true;
+    convertir = true;
   }
   const g = await ocupado(async (): Promise<Grafica> => {
     if (tg === "serie") {
@@ -350,7 +412,7 @@ async function actualizarGrafica() {
       return { tipo: "serie", series, titulo: t("g_serie"), eje_x: t("instante"), eje_y: t("valor"), marca: instanteActual() };
     }
     const dias = diasGraficas();
-    const o: Record<string, unknown> = { dias, media: marcado("g-media"), frecuencia: marcado("g-frecuencia") };
+    const o: Record<string, unknown> = { dias, media: marcado("g-media"), frecuencia: marcado("g-frecuencia"), convertir_a_60: convertir, media_conversion: radio("agregado") === "media" };
     if (tg === "media" || tg === "acumulada") o.estacion = sel[0];
     if (tg === "comparar_estaciones") {
       o.estaciones = sel;
@@ -368,6 +430,23 @@ async function actualizarGrafica() {
   traducirGrafica(g, tg, sel[0]);
   S.graficaActual = g;
   await dibujar($("grafica"), g);
+}
+
+/** Popup que avisa de que la matriz se convertirá a 60 minutos solo para esta gráfica. */
+function preguntar60(d: number): Promise<boolean> {
+  const dlg = $("dlg-60") as HTMLDialogElement;
+  const como = t(radio("agregado") === "media" ? "como_media" : "como_acumulado");
+  $("dlg-60-texto").textContent = t("aviso_60", { d, m: como });
+  ($("dlg-60-recordar") as HTMLInputElement).checked = false;
+  return new Promise((ok) => {
+    dlg.addEventListener("close", () => {
+      const si = dlg.returnValue === "si";
+      if (si && marcado("dlg-60-recordar")) S.siempre60 = true;
+      ok(si);
+    }, { once: true });
+    dlg.returnValue = "no";
+    dlg.showModal();
+  });
 }
 
 /** Títulos y ejes en el idioma de la interfaz (bicicore los devuelve en español). */
@@ -473,7 +552,9 @@ async function exportarAnalisis() {
     delta_acumulado: dn && !media ? dn : null,
   };
   // Las gráficas por horas solo funcionan con la matriz agrupada a 60 minutos (igual que en la versión original).
-  const tg = S.prep.delta === 60 ? val("tipo-grafica") : "";
+  const tg60 = ["media", "acumulada", "comparar_estaciones", "comparar_matrices"].includes(val("tipo-grafica"));
+  if (tg60 && S.prep.delta !== 60) aviso(t("necesita_60"), true);
+  const tg = tg60 && S.prep.delta !== 60 ? "" : val("tipo-grafica");
   if (tg === "media" && sel.length) o.grafica_media_estacion = `${sel[0]}-${diasTxt}`;
   if (tg === "acumulada" && sel.length) o.grafica_acumulada_estacion = `${sel[0]}-${diasTxt}`;
   if (tg === "todas") o.grafica_dias = `${diasTxt}-${marcado("g-media") ? "M" : "A"}${marcado("g-frecuencia") ? "-Frec" : ""}`;

@@ -44,3 +44,47 @@ export const pngGrafica = (div: HTMLElement) => Plotly.toImage(div, { format: "p
 export const limpiarGrafica = (div: HTMLElement) => Plotly.purge(div);
 export const redimensionarGrafica = (div: HTMLElement) => { if ((div as any).data) Plotly.Plots.resize(div); };
 export const tituloSerie = () => t("g_serie");
+
+// ---------- Ventanas flotantes ----------
+let contadorFlotantes = 0;
+
+/** Copia la gráfica en una ventana flotante (arrastrable, redimensionable, minimizable) para compararla con otras. */
+export async function crearFlotante(g: Grafica, titulo: string) {
+  const n = contadorFlotantes++;
+  const w = document.createElement("div");
+  w.className = "flotante";
+  w.style.width = "520px"; w.style.height = "340px";
+  w.style.left = `${120 + (n % 6) * 36}px`; w.style.top = `${90 + (n % 6) * 36}px`;
+  w.innerHTML = `<header><b></b><button data-a="min" title="–">–</button><button data-a="png" title="PNG">⤓</button><button data-a="x" title="×">×</button></header><div class="cuerpo"></div>`;
+  w.querySelector("b")!.textContent = titulo;
+  const cuerpo = w.querySelector<HTMLElement>(".cuerpo")!;
+  document.getElementById("flotantes")!.appendChild(w);
+  const copia: Grafica = JSON.parse(JSON.stringify(g));
+  delete copia.marca;
+  await dibujar(cuerpo, copia);
+  new ResizeObserver(() => redimensionarGrafica(cuerpo)).observe(w);
+  const cab = w.querySelector("header")!;
+  cab.addEventListener("pointerdown", (e) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    const dx = e.clientX - w.offsetLeft, dy = e.clientY - w.offsetTop;
+    document.querySelectorAll<HTMLElement>(".flotante").forEach((o) => (o.style.zIndex = "30"));
+    w.style.zIndex = "31";
+    cab.setPointerCapture(e.pointerId);
+    const mover = (ev: PointerEvent) => {
+      w.style.left = Math.max(0, Math.min(innerWidth - 80, ev.clientX - dx)) + "px";
+      w.style.top = Math.max(0, Math.min(innerHeight - 40, ev.clientY - dy)) + "px";
+    };
+    const soltar = () => { cab.removeEventListener("pointermove", mover); cab.removeEventListener("pointerup", soltar); };
+    cab.addEventListener("pointermove", mover);
+    cab.addEventListener("pointerup", soltar);
+  });
+  w.addEventListener("click", async (e) => {
+    const a = (e.target as HTMLElement).closest("button")?.dataset.a;
+    if (a === "x") { limpiarGrafica(cuerpo); w.remove(); }
+    else if (a === "min") w.classList.toggle("minimizada");
+    else if (a === "png") {
+      const url = await pngGrafica(cuerpo);
+      const l = document.createElement("a"); l.href = url; l.download = "grafica.png"; l.click();
+    }
+  });
+}

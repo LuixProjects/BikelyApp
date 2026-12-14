@@ -18,7 +18,7 @@ from .fuentes import leer_csv
 from .restar import restar_resultados
 from .simulacion import ParametrosSimulacion, ejecutar_simulacion
 
-_estado = {"res": None, "matriz": None, "delta": None, "voronoi": None, "desp": None}
+_estado = {"bytes": {}, "res": None, "matriz": None, "delta": None, "voronoi": None, "desp": None}
 
 
 def _json(x):
@@ -66,7 +66,8 @@ def _info():
 
 def cargar_resultados(ficheros):
     """Carga una carpeta de resultados de simulación (dict de ficheros o un ZIP)."""
-    _estado.update(res=analisis.cargar_resultados(_ficheros(ficheros)), matriz=None, voronoi=None, desp=None)
+    f = _ficheros(ficheros)
+    _estado.update(res=analisis.cargar_resultados(f), bytes=f, matriz=None, voronoi=None, desp=None)
     return _json(_info())
 
 
@@ -137,7 +138,14 @@ def grafica(tipo, opciones_json):
     o = json.loads(opciones_json)
     m, delta, res = _estado["matriz"], _estado["delta"], _estado["res"]
     if delta != 60 and tipo != "todas":
-        raise ValueError("Las gráficas por horas necesitan agrupar la matriz a 60 minutos (sección Agrupar).")
+        if not o.get("convertir_a_60"):
+            raise ValueError("Las gráficas por horas necesitan una matriz agrupada a 60 minutos.")
+        if delta > 60 or 60 % delta:
+            raise ValueError(f"La matriz está agrupada a {delta} minutos y no puede convertirse a 60.")
+        # Solo para la gráfica: la matriz que se ve en los mapas no cambia.
+        m = agrupador.colapsar_media(m, delta, 60) if o.get("media_conversion", True) else \
+            agrupador.colapsar_acumulacion(m, delta, 60)
+        delta = 60
     e = Estadisticas(m, delta)
     dias = o.get("dias") or list(range(int(m.shape[0] / (24 * 60 / delta))))
     if tipo == "media":
@@ -187,7 +195,8 @@ def simular(ficheros, parametros_json, progreso=None):
     """Simula; deja los resultados cargados para analizarlos y devuelve el ZIP (bytes) y el resumen."""
     p = ParametrosSimulacion.desde_dict(json.loads(parametros_json))
     _, resumen, salida = ejecutar_simulacion(_ficheros(ficheros), p, None, progreso=progreso)
-    _estado.update(res=analisis.cargar_resultados(dict(salida.ficheros)), matriz=None, voronoi=None, desp=None)
+    f = dict(salida.ficheros)
+    _estado.update(res=analisis.cargar_resultados(f), bytes=f, matriz=None, voronoi=None, desp=None)
     return salida.zip(), _json({"resumen": resumen, "info": _info(), "ficheros": sorted(salida.ficheros)})
 
 
@@ -258,3 +267,20 @@ def analizar_lote(texto_csv):
                 z.writestr(f"fila{n}/{nombre}", datos if isinstance(datos, bytes) else str(datos))
             resumen.append({"fila": n, "ficheros": len(salida.ficheros), "filtros": informe.get("filtros", {})})
     return buf.getvalue(), _json(resumen)
+
+
+def resultados_ficheros():
+    """Nombres y tamaños de los ficheros de los resultados abiertos (para descargarlos uno a uno)."""
+    return _json([{"nombre": k, "bytes": len(v)} for k, v in sorted(_estado["bytes"].items())])
+
+
+def resultado_fichero(nombre):
+    return bytes(_estado["bytes"][nombre])
+
+
+def resultados_zip():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for k, v in _estado["bytes"].items():
+            z.writestr(k, bytes(v))
+    return buf.getvalue()

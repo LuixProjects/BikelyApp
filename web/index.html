@@ -10,8 +10,8 @@
   <header class="barra">
     <span class="logo">🚲 <b data-t="titulo"></b></span>
     <nav class="pestanas">
-      <button data-vista="analizar" class="activa" data-t="analizar"></button>
-      <button data-vista="simular" data-t="simular"></button>
+      <button data-vista="simular" class="activa"><span class="paso">1</span><span data-t="simular"></span></button>
+      <button data-vista="analizar"><span class="paso">2</span><span data-t="analizar"></span></button>
       <button data-vista="generar" data-t="generar"></button>
       <button data-vista="herramientas" data-t="herramientas"></button>
     </nav>
@@ -23,7 +23,7 @@
 
   <main>
     <!-- ANALIZAR -->
-    <section id="vista-analizar" class="vista activa">
+    <section id="vista-analizar" class="vista">
       <aside class="panel">
         <details open>
           <summary><span class="num">1</span><span data-t="s_carpeta"></span></summary>
@@ -33,6 +33,11 @@
             <label class="boton secundario"><span data-t="abrir_zip"></span><input id="in-zip" type="file" accept=".zip" hidden /></label>
           </div>
           <div id="info-resultados" class="info"></div>
+          <details class="requiere-datos subdetalle">
+            <summary data-t="ficheros_resultados"></summary>
+            <div id="lista-ficheros" class="lista-ficheros"></div>
+            <button class="secundario pequeno" id="zip-resultados" data-t="descargar_zip"></button>
+          </details>
         </details>
         <details open class="requiere-datos">
           <summary><span class="num">2</span><span data-t="s_matriz"></span></summary>
@@ -156,9 +161,14 @@
 
       <div class="centro">
         <div class="mapas">
-          <div class="contenedor-mapa"><div id="mapa1" class="mapa"></div><div id="leyenda1" class="leyenda"></div></div>
+          <div class="contenedor-mapa"><div id="mapa1" class="mapa"></div><div id="leyenda1" class="leyenda"></div>
+            <div class="herramientas-mapa">
+              <button id="btn-sidebar" class="icono-mapa" data-t-title="ocultar_panel">◧</button>
+              <button id="btn-ampliar" class="icono-mapa" data-t-title="ampliar_mapa">⤢</button>
+              <button id="btn-pantalla" class="icono-mapa" data-t-title="pantalla_completa">⛶</button>
+            </div></div>
           <div class="contenedor-mapa" id="contenedor-mapa2" hidden><div id="mapa2" class="mapa"></div><div id="leyenda2" class="leyenda"></div></div>
-          <div id="vacio" class="vacio"><p data-t="sin_resultados"></p></div>
+          <div id="vacio" class="vacio"><div><p data-t="sin_resultados"></p><button id="ir-simular" data-t="ir_simular"></button></div></div>
         </div>
         <div class="linea-tiempo requiere-datos">
           <button id="play" class="icono" data-t-title="reproducir">▶</button>
@@ -167,12 +177,12 @@
           <label class="velocidad"><span data-t="velocidad"></span>
             <select id="velocidad"><option value="1000">1×</option><option value="400" selected>2×</option><option value="150">5×</option><option value="0">max</option></select></label>
         </div>
-        <div id="zona-grafica" class="zona-grafica requiere-datos"><div id="grafica" class="grafica"></div><p id="aviso-grafica" class="aviso" hidden></p></div>
+        <div id="zona-grafica" class="zona-grafica requiere-datos"><button id="btn-flotante" class="flotar" data-t-title="ventana_flotante">⧉ <span data-t="flotante"></span></button><div id="grafica" class="grafica"></div><p id="aviso-grafica" class="aviso" hidden></p></div>
       </div>
     </section>
 
     <!-- SIMULAR -->
-    <section id="vista-simular" class="vista formulario">
+    <section id="vista-simular" class="vista formulario activa">
       <div class="tarjeta">
         <h2 data-t="sim_titulo"></h2>
         <p class="ayuda" data-t="sim_ayuda"></p>
@@ -194,7 +204,6 @@
           <label class="campo"><span data-t="semilla"></span><input id="sim-semilla" type="number" /></label>
         </div>
         <button id="sim-ejecutar" data-t="ejecutar" disabled></button>
-        <progress id="sim-progreso" max="1" value="0" hidden></progress>
         <div id="sim-resultado" class="info"></div>
       </div>
     </section>
@@ -253,7 +262,31 @@
       <div class="fila"><button id="guardar-ajustes" value="guardar" data-t="guardar"></button><button value="cerrar" class="secundario" data-t="cerrar"></button></div>
     </form>
   </dialog>
-  <div id="ocupado" class="ocupado" hidden><div class="spinner"></div><span id="ocupado-texto"></span></div>
+  <div id="ocupado" class="bloqueo" hidden>
+    <div class="caja-carga"><div class="logo-carga">🚲</div><div id="ocupado-texto"></div>
+      <div class="barra-carga"><div id="ocupado-barra"></div></div><div id="ocupado-pct">0 %</div></div>
+  </div>
+  <dialog id="dlg-simulado">
+    <form method="dialog">
+      <h2 data-t="sim_terminada"></h2>
+      <div id="dlg-simulado-info" class="info"></div>
+      <p data-t="pasar_analizador"></p>
+      <div class="botonera">
+        <button value="analizar" data-t="si_analizar"></button>
+        <button value="zip" class="secundario" data-t="descargar_zip"></button>
+        <button value="quedarme" class="secundario" data-t="quedarme"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="dlg-60">
+    <form method="dialog">
+      <h2 data-t="aviso_60_titulo"></h2>
+      <p id="dlg-60-texto"></p>
+      <label class="check"><input id="dlg-60-recordar" type="checkbox" /> <span data-t="no_preguntar"></span></label>
+      <div class="botonera"><button value="si" data-t="convertir_generar"></button><button value="no" class="secundario" data-t="cancelar"></button></div>
+    </form>
+  </dialog>
+  <div id="flotantes"></div>
   <div id="toast" class="toast" hidden></div>
   <script type="module" src="./src/main.ts"></script>
 </body>

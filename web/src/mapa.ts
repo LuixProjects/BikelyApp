@@ -77,27 +77,55 @@ export class VistaMapa {
       paint: { "circle-radius": 5, "circle-color": "#2a81cb", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
     m.addLayer({ id: "desp-fin", type: "circle", source: "inicios", filter: ["==", ["get", "extremo"], "fin"],
       paint: { "circle-radius": 5, "circle-color": "red", "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+    m.addLayer({ id: "voronoi-hover", type: "line", source: "datos", filter: ["==", ["get", "estacion"], -1],
+      paint: { "line-color": "#0b3d91", "line-width": 3 } });
+    // Estaciones: más grandes y con una zona de captura invisible aún mayor para poder pasar el ratón o pulsar con facilidad.
+    const zoomRadio = (a: number, b: number, c: number): maplibregl.ExpressionSpecification =>
+      ["interpolate", ["linear"], ["zoom"], 10, a, 13, b, 16, c];
+    m.addLayer({ id: "estaciones-hit", type: "circle", source: "estaciones",
+      paint: { "circle-radius": zoomRadio(9, 12, 16), "circle-opacity": 0, "circle-stroke-width": 0 } });
     m.addLayer({ id: "estaciones", type: "circle", source: "estaciones",
       paint: {
-        "circle-radius": ["case", ["get", "sel"], 6, ["get", "res"], 5, 2.5],
-        "circle-color": ["case", ["get", "sel"], "#ffd60a", ["get", "res"], "#ff00aa", "#333"],
-        "circle-stroke-color": "#fff", "circle-stroke-width": ["case", ["any", ["get", "sel"], ["get", "res"]], 1.5, 0.5],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"],
+          10, ["case", ["get", "sel"], 6.5, ["get", "res"], 5.5, 3.5],
+          13, ["case", ["get", "sel"], 9, ["get", "res"], 8, 5],
+          16, ["case", ["get", "sel"], 12, ["get", "res"], 11, 7.5]],
+        "circle-color": ["case", ["get", "sel"], "#ffd60a", ["get", "res"], "#ff00aa", "#222"],
+        "circle-stroke-color": "#fff", "circle-stroke-width": ["case", ["any", ["get", "sel"], ["get", "res"]], 2, 1],
         "circle-opacity": ["case", ["get", "oculta"], 0.15, 1],
       } });
-    m.on("click", "estaciones", (e) => {
-      const f = e.features?.[0];
-      if (f) this.onClickEstacion(f.properties.i);
+    const capas = ["estaciones-hit", "circulos", "voronoi-relleno", "desp-lineas"];
+    const consultar = (punto: maplibregl.PointLike) =>
+      m.queryRenderedFeatures(punto, { layers: capas.filter((c) => m.getLayer(c)) });
+    m.on("mousemove", (e) => {
+      const fs = consultar(e.point);
+      const f = capas.map((c) => fs.find((x) => x.layer.id === c)).find(Boolean);
+      m.setFilter("voronoi-hover", ["==", ["get", "estacion"], f && f.layer.id === "voronoi-relleno" ? f.properties.estacion : -1]);
+      if (!f) { m.getCanvas().style.cursor = ""; this.popup.remove(); return; }
+      m.getCanvas().style.cursor = f.layer.id === "desp-lineas" ? "" : "pointer";
+      this.popup.setLngLat(e.lngLat).setHTML(this.htmlPopup(f)).addTo(m);
     });
-    m.on("mousemove", "estaciones", (e) => {
-      const f = e.features?.[0];
-      if (!f) return;
-      m.getCanvas().style.cursor = "pointer";
-      const i = f.properties.i as number;
-      const v = this.valorEstacion(i);
-      this.popup.setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
-        .setHTML(`<b>${t("estacion")} ${i}</b>` + (v !== undefined ? `<br>${t("valor")}: ${formato(v)}` : "")).addTo(m);
+    m.on("mouseout", () => { this.popup.remove(); m.setFilter("voronoi-hover", ["==", ["get", "estacion"], -1]); });
+    m.on("click", (e) => {
+      const fs = consultar(e.point);
+      const f = capas.map((c) => fs.find((x) => x.layer.id === c)).find(Boolean);
+      if (!f || f.layer.id === "desp-lineas") return;
+      const i = f.layer.id === "estaciones-hit" ? f.properties.i : this.idAIndice.get(f.properties.estacion);
+      if (i !== undefined) this.onClickEstacion(i);
     });
-    m.on("mouseleave", "estaciones", () => { m.getCanvas().style.cursor = ""; this.popup.remove(); });
+  }
+
+  private idAIndice = new Map<number, number>();
+
+  private htmlPopup(f: maplibregl.MapGeoJSONFeature): string {
+    const p = f.properties;
+    if (f.layer.id === "desp-lineas")
+      return `<b>${t("ruta")}</b><br>${t("origen")}: ${p.origen}<br>${t("destino")}: ${p.destino}<br>${t("cantidad")}: ${formato(p.cantidad)}`;
+    const i = f.layer.id === "estaciones-hit" ? (p.i as number) : this.idAIndice.get(p.estacion);
+    const est = f.layer.id === "estaciones-hit" ? this.estaciones[p.i as number]?.id : p.estacion;
+    const v = f.layer.id === "estaciones-hit" ? this.valorEstacion(p.i) : p.valor;
+    return `<b>${t("estacion")} ${est}</b>` + (v !== undefined && v !== null ? `<br>${t("valor")}: <b>${formato(v)}</b>` : "") +
+      (i !== undefined ? `<br><small>${t("ayuda_clic")}</small>` : "");
   }
 
   private valorEstacion(i: number): number | undefined {
@@ -110,12 +138,25 @@ export class VistaMapa {
   async ponerEstaciones(est: Estacion[], centro?: [number, number]) {
     await this.listo;
     this.estaciones = est;
+    this.idAIndice = new Map(est.map((e, i) => [e.id, i]));
     this.marcar(new Set(), new Set(), null);
-    if (est.length) {
-      const b = new maplibregl.LngLatBounds();
-      est.forEach((e) => b.extend([e.lon, e.lat]));
-      this.map.fitBounds(b, { padding: 30, duration: 0 });
-    } else if (centro) this.map.setCenter(centro);
+    this.ajustarA = est.length ? est : null;
+    if (est.length) this.ajustar();
+    else if (centro) this.map.setCenter(centro);
+  }
+
+  private ajustarA: Estacion[] | null = null;
+  private pendienteAjuste = false;
+
+  /** Encuadra todas las estaciones; si el mapa está oculto (pestaña inactiva) lo hace al mostrarse. */
+  ajustar() {
+    if (!this.ajustarA) return;
+    if (this.contenedor.clientWidth === 0 || this.contenedor.clientHeight === 0) { this.pendienteAjuste = true; return; }
+    const b = new maplibregl.LngLatBounds();
+    this.ajustarA.forEach((e) => b.extend([e.lon, e.lat]));
+    this.map.resize();
+    this.map.fitBounds(b, { padding: 40, duration: 0 });
+    this.pendienteAjuste = false;
   }
 
   /** Marca estaciones seleccionadas (amarillo) y resaltadas por un filtro (rosa). */
@@ -181,7 +222,10 @@ export class VistaMapa {
     return h;
   }
 
-  redimensionar() { this.map.resize(); }
+  redimensionar() {
+    this.map.resize();
+    if (this.pendienteAjuste) this.ajustar();
+  }
 
   /** Imagen PNG del mapa tal y como se ve. */
   async png(): Promise<Blob> {

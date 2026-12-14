@@ -1,8 +1,8 @@
 // Vistas "Simular", "Generar datos" y "Herramientas" (restar, entropía y análisis por lotes).
-import { cargarResultados, hayResultados } from "./analizar";
-import { t } from "./i18n";
+import { cargarResultados, hayResultados, pintarFicheros } from "./analizar";
+import { getIdioma, t } from "./i18n";
 import { llamar } from "./py";
-import { $, aviso, descargar, formato, leerFicheros, listaEnteros, marcaTiempo, nombreCarpeta, ocupado, type Ficheros } from "./util";
+import { $, aviso, descargar, formato, leerFicheros, listaEnteros, marcaTiempo, nombreCarpeta, ocupado, ponerProgreso, type Ficheros } from "./util";
 
 const val = (id: string) => ($(id) as HTMLInputElement).value;
 
@@ -38,19 +38,21 @@ export function iniciarOtras(irAAnalizar: () => void) {
     const dias = listaEnteros(val("sim-dias"));
     if (dias.length) p.dias = dias;
     if (val("sim-semilla") !== "") p.semilla = +val("sim-semilla");
-    const barra = $("sim-progreso") as HTMLProgressElement;
-    barra.hidden = false; barra.value = 0;
     const boton = $("sim-ejecutar") as HTMLButtonElement;
     boton.disabled = true;
-    const r = await ocupado(llamar<[Uint8Array, string]>("simular", [entrada, JSON.stringify(p)], (f) => (barra.value = f)));
-    boton.disabled = false; barra.hidden = true;
+    const r = await ocupado(llamar<[Uint8Array, string]>("simular", [entrada, JSON.stringify(p)], ponerProgreso), t("simulando"), 20000);
+    boton.disabled = false;
     if (!r) return;
     const [zip, txt] = r;
     const info = JSON.parse(txt);
     const nombre = `${marcaTiempo()}_Resultados_${nombreEntrada || "simulacion"}_D${p.delta}S${p.stress}C${p.coste_andar}`;
+    const nombres = info.info.nombres[getIdioma()];
+    const filas = Object.entries(info.info.resumen).map(([k, v]) => `<tr><td>${nombres[k] ?? k}</td><td>${typeof v === "number" ? formato(v) : v}</td></tr>`).join("");
+    const tabla = `<table>${filas}</table>`;
     const caja = $("sim-resultado");
-    const filas = Object.entries(info.info.resumen).map(([k, v]) => `<tr><td>${info.info.nombres[document.documentElement.lang === "en" ? "en" : "es"][k] ?? k}</td><td>${typeof v === "number" ? formato(v) : v}</td></tr>`).join("");
-    caja.innerHTML = `<p><b>${t("hecho")}</b>: ${info.ficheros.length} ${t("ficheros")}</p><table>${filas}</table>`;
+    caja.innerHTML = `<p><b>${t("hecho")}</b>: ${info.ficheros.length} ${t("ficheros")}</p>${tabla}
+      <details class="subdetalle"><summary>${t("ficheros_resultados")}</summary><div class="lista-ficheros" id="sim-lista-ficheros"></div></details>`;
+    pintarFicheros($("sim-lista-ficheros"));
     const fila = document.createElement("div");
     fila.className = "botonera";
     const b1 = document.createElement("button");
@@ -58,9 +60,19 @@ export function iniciarOtras(irAAnalizar: () => void) {
     b1.onclick = () => descargar(zip, nombre + ".zip", "application/zip");
     const b2 = document.createElement("button");
     b2.className = "secundario"; b2.textContent = t("ver_analisis");
-    b2.onclick = async () => { irAAnalizar(); await cargarResultados(null, nombre, info.info); };
+    const analizarAhora = async () => { irAAnalizar(); await cargarResultados(null, nombre, info.info); };
+    b2.onclick = analizarAhora;
     fila.append(b1, b2);
     caja.append(fila);
+    // Popup: ¿pasar al analizador?
+    const dlg = $("dlg-simulado") as HTMLDialogElement;
+    $("dlg-simulado-info").innerHTML = tabla;
+    for (;;) {
+      await new Promise<void>((ok) => { dlg.addEventListener("close", () => ok(), { once: true }); dlg.returnValue = "quedarme"; dlg.showModal(); });
+      if (dlg.returnValue === "zip") { descargar(zip, nombre + ".zip", "application/zip"); continue; }
+      if (dlg.returnValue === "analizar") await analizarAhora();
+      break;
+    }
   });
 
   // ----- Generar datos -----

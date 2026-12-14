@@ -70,3 +70,18 @@ def test_analisis_completo_y_lote(cargado):
     nombres = zipfile.ZipFile(io.BytesIO(z)).namelist()
     assert any(n.startswith("fila1/") for n in nombres) and any(n.startswith("fila2/MapaVoronoi") or
                                                                   "fila2/" in n and "Voronoi" in n for n in nombres)
+
+
+def test_ficheros_y_conversion_a_60(cargado):
+    import zipfile
+    nombres = [f["nombre"] for f in json.loads(web.resultados_ficheros())]
+    assert any("Resumen" in n for n in nombres) and len(nombres) >= 17
+    assert sorted(zipfile.ZipFile(io.BytesIO(web.resultados_zip())).namelist()) == sorted(nombres)
+    assert web.resultado_fichero(nombres[0])
+    web.preparar(json.dumps({"ids": [1]}))  # delta 15
+    with pytest.raises(ValueError):
+        web.grafica("media", json.dumps({"estacion": 3, "dias": [0]}))
+    a = json.loads(web.grafica("media", json.dumps({"estacion": 3, "dias": [0, 1], "convertir_a_60": True})))
+    web.preparar(json.dumps({"ids": [1], "delta_nuevo": 60, "media": True}))
+    b = json.loads(web.grafica("media", json.dumps({"estacion": 3, "dias": [0, 1]})))
+    assert a["y"] == b["y"]

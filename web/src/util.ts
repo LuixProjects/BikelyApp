@@ -49,12 +49,60 @@ export function aviso(texto: string, error = false) {
   temporizador = window.setTimeout(() => (el.hidden = true), error ? 8000 : 3000);
 }
 
+// ---------- Pantalla de carga: congela la web y muestra una barra con porcentaje ----------
 let ocupados = 0;
-/** Muestra el indicador "Calculando…" mientras dura la promesa y avisa de los errores. */
-export async function ocupado<T>(p: Promise<T> | (() => Promise<T>), texto = t("trabajando")): Promise<T | undefined> {
+let pct = 0;
+let real = false; // true cuando quien trabaja informa del porcentaje real
+let relojCarga: number | undefined;
+let inicioCarga = 0;
+let tau = 1500;
+let retrasoCarga: number | undefined;
+let retraso = 150;
+
+export function ponerProgreso(f: number) {
+  real = true;
+  pct = Math.max(pct, Math.min(100, Math.round(f * 100)));
+  pintarCarga();
+}
+
+function pintarCarga() {
+  $("ocupado-barra").style.width = pct + "%";
+  $("ocupado-pct").textContent = pct + " %";
+}
+
+/** Muestra la pantalla de carga hasta que se llame a ocultarCarga (el porcentaje avanza solo si nadie lo informa). */
+export function mostrarCarga(texto: string, constante = 1500, inmediata = false) {
   ocupados++;
-  $("ocupado").hidden = false;
+  if (ocupados === 1) {
+    pct = 0; real = false; tau = constante; retraso = inmediata ? 0 : 150; inicioCarga = performance.now();
+    pintarCarga();
+    // Las operaciones muy rápidas no enseñan la pantalla de carga (evita parpadeos).
+    retrasoCarga = window.setTimeout(() => ($("ocupado").hidden = false), retraso);
+    relojCarga = window.setInterval(() => {
+      if (!real) { pct = Math.max(pct, Math.min(92, Math.round(92 * (1 - Math.exp(-(performance.now() - inicioCarga) / tau))))); pintarCarga(); }
+    }, 100);
+  }
   $("ocupado-texto").textContent = texto;
+}
+
+export async function ocultarCarga() {
+  if (--ocupados > 0) return;
+  ocupados = 0;
+  clearInterval(relojCarga);
+  clearTimeout(retrasoCarga);
+  if (!$("ocupado").hidden) {
+    pct = 100; pintarCarga();
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  if (ocupados === 0) $("ocupado").hidden = true;
+}
+
+export function textoCarga(texto: string) { $("ocupado-texto").textContent = texto; }
+export function cargaVisible() { return !$("ocupado").hidden; }
+
+/** Congela la web con la barra de carga mientras dura la promesa y avisa de los errores. */
+export async function ocupado<T>(p: Promise<T> | (() => Promise<T>), texto = t("trabajando"), constante = 1500): Promise<T | undefined> {
+  mostrarCarga(texto, constante);
   try {
     return await (typeof p === "function" ? p() : p);
   } catch (e: any) {
@@ -62,7 +110,7 @@ export async function ocupado<T>(p: Promise<T> | (() => Promise<T>), texto = t("
     aviso(`${t("error")}: ${e?.message ?? e}`, true);
     return undefined;
   } finally {
-    if (--ocupados === 0) $("ocupado").hidden = true;
+    await ocultarCarga();
   }
 }
 

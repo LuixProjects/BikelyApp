@@ -4,7 +4,7 @@ import { iniciarAnalizar, retraducirAnalizar } from "./analizar";
 import { getIdioma, setIdioma, t, traducir, type Idioma } from "./i18n";
 import { iniciarOtras } from "./otras";
 import { estadoPython, iniciarPython } from "./py";
-import { $ } from "./util";
+import { $, aviso, mostrarCarga, ocultarCarga, ponerProgreso, textoCarga } from "./util";
 import { registrarCambioDeVista } from "./vistas";
 
 export function mostrarVista(nombre: string) {
@@ -46,11 +46,23 @@ dlg.addEventListener("close", () => {
   v ? localStorage.setItem("claveORS", v) : localStorage.removeItem("claveORS");
 });
 
-estadoPython.oyentes.push(pintarEstadoPython);
+// Pantalla de carga inicial: congela la web con una barra de porcentaje hasta que el motor de cálculo esté listo.
+const ETAPAS: Record<string, [number, number, number]> = { pyodide: [0, 35, 2500], paquetes: [35, 88, 5000], bicicore: [88, 99, 800] };
+let etapa: string | null = null, etapaDesde = 0;
+mostrarCarga(t("cargando_py"), 1500, true);
+setInterval(() => {
+  const e = etapa && ETAPAS[etapa];
+  if (e) ponerProgreso((e[0] + (e[1] - e[0]) * (1 - Math.exp(-(performance.now() - etapaDesde) / e[2]))) / 100);
+}, 120);
+estadoPython.oyentes.push((fase) => {
+  pintarEstadoPython(fase);
+  if (ETAPAS[fase]) { etapa = fase; etapaDesde = performance.now(); textoCarga(t("cargando_py")); }
+  else if (fase === "listo") { etapa = null; ocultarCarga(); }
+  else if (fase.startsWith("error")) { etapa = null; ocultarCarga(); aviso(t("py_error") + ": " + fase.slice(6), true); }
+});
 pintarEstadoPython("inicio");
 iniciarAnalizar();
 iniciarOtras(() => mostrarVista("analizar"));
-const inicial = location.hash.slice(1);
-if (["analizar", "simular", "generar", "herramientas"].includes(inicial)) mostrarVista(inicial);
+mostrarVista("simular");
 // Python se empieza a cargar en segundo plano nada más abrir la página.
 iniciarPython().catch((e) => pintarEstadoPython("error:" + e.message));
