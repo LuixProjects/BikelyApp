@@ -24,3 +24,5 @@ web/public/bicicore.zip
 .env
 .env.local
 web/.env.local
+dist-local/
+dist-local.tar.gz

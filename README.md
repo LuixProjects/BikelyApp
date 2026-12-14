@@ -6,7 +6,8 @@
 
 | | ES | EN |
 |---|---|---|
-| Webapp (navegador) | `cd web && npm ci && npm run dev` | same |
+| Webapp sin Node (versión compilada) | `python3 tools/servir.py` (o `./run.sh`, `run.bat` en Windows) | same |
+| Webapp para desarrollo | `cd web && npm ci && npm run dev` | same |
 | Línea de comandos | `pip install -e .` y `biciapp simular ...`, `biciapp analizar ...` | same |
 | Servidor opcional | `pip install -e .[servidor]` y `biciapp servidor` | same |
 

@@ -1,7 +1,7 @@
 // Web Worker: ejecuta el núcleo Python (bicicore) dentro de Pyodide sin bloquear la interfaz.
 import { loadPyodide, type PyodideInterface } from "pyodide";
 
-const PYODIDE_URL: string = import.meta.env.VITE_PYODIDE_URL || "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+const PYODIDE_URL: string = new URL(import.meta.env.VITE_PYODIDE_URL || "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/", import.meta.url).href;
 
 type Peticion = { id: number; fn: string; args: unknown[] };
 
